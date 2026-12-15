@@ -70,6 +70,9 @@ export async function folderExists(accessToken: string, folderId: string): Promi
   const res = await fetch(`https://www.googleapis.com/drive/v3/files/${folderId}?fields=id,trashed`, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
-  if (!res.ok) return false;
+  // "없음"(404)일 때만 없는 것으로 본다. 구글이 잠깐 오류를 낸 경우에는 멈춰서,
+  // 같은 이름의 폴더가 두 개 생기지 않게 한다 (PRD must 2 폴더 구조)
+  if (res.status === 404) return false;
+  if (!res.ok) throw new Error(`드라이브 폴더 확인 실패 (${res.status})`);
   return !((await res.json()) as { trashed?: boolean }).trashed;
 }

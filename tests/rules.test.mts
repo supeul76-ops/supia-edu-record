@@ -10,6 +10,7 @@ import {
   isWeakCode,
   todayInKorea,
   validateProjectInput,
+  refreshCodesForDate,
 } from "../lib/rules.ts";
 
 test("프로젝트 이름: 반 또는 회차가 있으면 넣고, 없으면 뺀다", () => {
@@ -75,4 +76,13 @@ test("안내 문구: 학교·학년·반·프로그램, 링크, 코드가 들어
     "4827",
   );
   assert.equal(text, "천안○○초 4학년 숲해설 사진 올리기: https://example.com/u/abc / 입장 코드 4827");
+});
+
+test("수업일 수정: 새 수업일과 같아진 코드만 새로 만든다", () => {
+  const seq = [1220, 5555, 3071]; // 1220은 새 수업일(12/20), 5555는 같은 숫자 반복이라 건너뛴다
+  let i = 0;
+  const pick = () => seq[i++ % seq.length];
+  const result = refreshCodesForDate("2026-12-20", { teacherCode: "1220", schoolCode: "4827" }, pick);
+  assert.equal(result.teacherCode, "3071");
+  assert.equal(result.schoolCode, "4827"); // 문제없는 코드는 그대로
 });

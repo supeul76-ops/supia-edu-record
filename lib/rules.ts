@@ -108,6 +108,23 @@ export function generateCode(
   throw new Error("입장 코드를 만들지 못했습니다.");
 }
 
+// 수업일을 고친 뒤 코드 점검: 새 수업일 기준으로 쉬운 코드가 된 것만 새로 만든다.
+// 문제없는 코드는 그대로 둬서, 이미 보낸 안내 문구가 괜히 바뀌지 않게 한다.
+export function refreshCodesForDate(
+  classDate: string,
+  codes: { teacherCode: string; schoolCode: string },
+  randomInt: (max: number) => number,
+): { teacherCode: string; schoolCode: string } {
+  let { teacherCode, schoolCode } = codes;
+  if (isWeakCode(teacherCode, classDate)) {
+    teacherCode = generateCode(classDate, randomInt, [schoolCode, teacherCode]);
+  }
+  if (isWeakCode(schoolCode, classDate)) {
+    schoolCode = generateCode(classDate, randomInt, [teacherCode, schoolCode]);
+  }
+  return { teacherCode, schoolCode };
+}
+
 // 링크와 함께 붙여 보낼 안내 문구 (PRD must 1 규칙 5)
 export function buildGuideText(
   kind: "teacher" | "school",

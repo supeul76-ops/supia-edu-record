@@ -6,6 +6,7 @@ import {
   cleanPart,
   computeDeleteDate,
   generateCode,
+  refreshCodesForDate,
   todayInKorea,
   type ProjectInput,
 } from "./rules";
@@ -124,10 +125,12 @@ export async function updateProject(id: string, raw: ProjectInput): Promise<bool
   if (!current || current.locked) return false;
   const input = cleaned(raw);
   const deleteDate = computeDeleteDate(input.classDate, current.createdDate);
+  // 수업일이 바뀌면 코드가 새 수업일(MMDD)과 같아질 수 있어 다시 점검한다 (PRD must 1 규칙 2)
+  const codes = refreshCodesForDate(input.classDate, current, randomInt);
   const result = await db()`
     update projects set class_date = ${input.classDate}, school = ${input.school}, grade = ${input.grade},
       section = ${input.section || null}, program = ${input.program}, name = ${buildProjectName(input)},
-      delete_date = ${deleteDate}
+      delete_date = ${deleteDate}, teacher_code = ${codes.teacherCode}, school_code = ${codes.schoolCode}
     where id = ${id} and first_upload_at is null`;
   return result.count === 1;
 }
