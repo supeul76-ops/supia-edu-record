@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
 import { getDriveStatus, listProjects } from "@/lib/projects";
-import { Card, Pending, PrimaryLink } from "../_components/ui";
+import { Card, PrimaryLink } from "../_components/ui";
 
 export const metadata = { title: "대표 홈" };
 
@@ -40,7 +40,10 @@ async function DriveStatus() {
   return (
     <div className="rounded-xl border border-brand/20 bg-brand-soft px-4 py-3 text-sm text-brand">
       구글 드라이브 연결됨 · {drive.email} · &lsquo;숲이야 교육활동 기록&rsquo; 폴더에 저장됩니다.
-      <Pending step={7} />
+      {/* 연결은 끝났고, 남은 용량 표시만 작업 7에서 붙는다 */}
+      <span className="ml-2 inline-block rounded-full bg-surface px-2 py-0.5 align-middle text-xs text-muted">
+        남은 용량 표시는 작업 7에서
+      </span>
     </div>
   );
 }
