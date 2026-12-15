@@ -3,9 +3,10 @@ import type { ReactNode } from "react";
 import { hasPass, insidePath, linkPath, type LinkKind } from "@/lib/access";
 import { getProjectByToken, type Project } from "@/lib/projects";
 import { isExpired, todayInKorea } from "@/lib/rules";
+import { listStoredFiles } from "@/lib/uploads";
 import { enterWithCodeAction } from "../link-actions";
 import { CodeForm } from "./code-form";
-import { Card, Pending, PreviewBanner } from "./ui";
+import { Card, PreviewBanner } from "./ui";
 
 /*
  * 강사·학교 담당자가 링크로 들어오는 화면들의 공통 조각.
@@ -124,34 +125,35 @@ export function LinkLoading() {
   );
 }
 
-// 파일 목록과 내려받기 버튼 (강사·학교 공통, 작업 6·8에서 연결)
-export function DownloadList({ step }: { step: number }) {
-  const files = [
-    "20261215_143205_01.jpg",
-    "20261215_143205_02.jpg",
-    "20261215_143205_03.jpg",
-    "20261215_143205_11.mp4",
-  ];
+// 올라온 자료 목록과 [내려받기] (강사·학교 공통, PLAN 작업 6·8)
+// 누르면 서버가 입장 표를 다시 확인하고 5분짜리 임시 주소로 보낸다
+export async function FileList({ kind, token, projectId }: { kind: LinkKind; token: string; projectId: string }) {
+  const files = await listStoredFiles(projectId);
   return (
     <Card>
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="font-semibold">올라온 자료 (예시)</h2>
-        <Pending step={step} />
-      </div>
-      <ul className="flex flex-col gap-2">
-        {files.map((f) => (
-          <li key={f} className="flex items-center justify-between gap-2 rounded-lg bg-background px-3 py-2 text-sm">
-            <span className="truncate font-mono">{f}</span>
-            <button
-              type="button"
-              disabled
-              className="shrink-0 cursor-not-allowed rounded-md border border-line bg-surface px-3 py-1 text-xs"
-            >
-              내려받기
-            </button>
-          </li>
-        ))}
-      </ul>
+      <h2 className="mb-3 font-semibold">
+        올라온 자료 {files.length > 0 && <span className="text-muted">({files.length}개)</span>}
+      </h2>
+      {files.length === 0 ? (
+        <p className="text-sm text-muted">아직 올라온 자료가 없습니다.</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {files.map((f) => (
+            <li key={f.id} className="flex items-center justify-between gap-2 rounded-lg bg-background px-3 py-2 text-sm">
+              <span className="truncate font-mono">{f.fileName}</span>
+              <span className="flex shrink-0 items-center gap-2">
+                <span className="text-xs text-muted">{(f.sizeBytes / 1024 / 1024).toFixed(1)}MB</span>
+                <a
+                  href={`${linkPath(kind, token)}/download/${f.id}`}
+                  className="rounded-md border border-line bg-surface px-3 py-1 text-xs hover:bg-background"
+                >
+                  내려받기
+                </a>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </Card>
   );
 }

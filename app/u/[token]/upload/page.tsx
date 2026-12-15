@@ -1,7 +1,7 @@
 import { Suspense } from "react";
-import { listStoredFiles, listUploadLogs } from "@/lib/uploads";
+import { listUploadLogs } from "@/lib/uploads";
 import { uploadSummary } from "@/lib/rules";
-import { LinkGate, LinkLoading } from "../../../_components/link-pages";
+import { FileList, LinkGate, LinkLoading } from "../../../_components/link-pages";
 import { Card } from "../../../_components/ui";
 import { UploadPanel } from "./upload-panel";
 
@@ -28,7 +28,7 @@ export default function TeacherUploadPage({ params }: PageProps<"/u/[token]/uplo
               </Card>
               <Suspense fallback={<Card className="text-muted">불러오는 중…</Card>}>
                 <UploadHistory projectId={project.id} />
-                <FileList projectId={project.id} token={token} />
+                <FileList kind="teacher" token={token} projectId={project.id} />
               </Suspense>
             </>
           )}
@@ -51,39 +51,6 @@ async function UploadHistory({ projectId }: { projectId: string }) {
           {logs.map((log, i) => (
             <li key={i} className="rounded bg-background px-3 py-2">
               {log.at} · {uploadSummary(log.photos, log.videos)}
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
-  );
-}
-
-// 올라온 자료 목록과 [내려받기] (강사도 내려받을 수 있다)
-async function FileList({ projectId, token }: { projectId: string; token: string }) {
-  const files = await listStoredFiles(projectId);
-  return (
-    <Card>
-      <h2 className="mb-3 font-semibold">
-        올라온 자료 {files.length > 0 && <span className="text-muted">({files.length}개)</span>}
-      </h2>
-      {files.length === 0 ? (
-        <p className="text-sm text-muted">아직 올라온 자료가 없습니다.</p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {files.map((f) => (
-            <li key={f.id} className="flex items-center justify-between gap-2 rounded-lg bg-background px-3 py-2 text-sm">
-              <span className="truncate font-mono">{f.fileName}</span>
-              <span className="flex shrink-0 items-center gap-2">
-                <span className="text-xs text-muted">{(f.sizeBytes / 1024 / 1024).toFixed(1)}MB</span>
-                {/* 누르면 서버가 입장을 확인하고 5분짜리 임시 주소로 보낸다 */}
-                <a
-                  href={`/u/${token}/download/${f.id}`}
-                  className="rounded-md border border-line bg-surface px-3 py-1 text-xs hover:bg-background"
-                >
-                  내려받기
-                </a>
-              </span>
             </li>
           ))}
         </ul>
