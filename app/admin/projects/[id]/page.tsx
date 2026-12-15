@@ -5,6 +5,8 @@ import { requireAdmin } from "@/lib/auth";
 import { getProject } from "@/lib/projects";
 import { uploadSummary } from "@/lib/rules";
 import { listUploadLogs } from "@/lib/uploads";
+import { driveCounts } from "@/lib/drive-copy";
+import { DriveBadge } from "../../_components/drive-badge";
 import { Card, Pending, SecondaryLink } from "../../../_components/ui";
 import { LinkBox } from "../../_components/link-box";
 import { reissueCodeAction } from "../../actions";
@@ -26,7 +28,7 @@ async function Detail({ id }: { id: string }) {
   await requireAdmin();
   const p = await getProject(id);
   if (!p) notFound();
-  const logs = await listUploadLogs(p.id);
+  const [logs, counts] = await Promise.all([listUploadLogs(p.id), driveCounts()]);
   const parts = { school: p.school, grade: p.grade, section: p.section, program: p.program };
 
   return (
@@ -38,7 +40,8 @@ async function Detail({ id }: { id: string }) {
           </p>
           <h1 className="mt-1 break-all text-2xl font-bold">{p.name}</h1>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <DriveBadge counts={counts.get(p.id)} />
           <SecondaryLink href="/admin">목록으로</SecondaryLink>
           {p.locked ? (
             <span className="inline-flex h-11 items-center rounded-lg bg-background px-4 text-sm text-muted">

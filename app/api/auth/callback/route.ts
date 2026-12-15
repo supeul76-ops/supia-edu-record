@@ -1,5 +1,6 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, after, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
+import { copyPendingToDrive, resetFailedCopies } from "@/lib/drive-copy";
 import { readEnv } from "@/lib/env";
 import { createRootFolder, exchangeCode, fetchEmail, folderExists } from "@/lib/google";
 import { decryptSecret, encryptSecret } from "@/lib/secret-box";
@@ -51,6 +52,10 @@ export async function GET(request: NextRequest) {
         refresh_token_enc = excluded.refresh_token_enc,
         root_folder_id = excluded.root_folder_id,
         updated_at = now()`;
+
+    // 다시 연결됐으니 실패했던 복사에 기회를 다시 주고, 뒤에서 복사를 시작한다 (PLAN 작업 7)
+    await resetFailedCopies();
+    after(() => copyPendingToDrive().catch(() => undefined));
 
     // 4) 로그인 표를 쿠키로 남기고 대표 홈으로
     const response = NextResponse.redirect(new URL("/admin", origin));

@@ -1,12 +1,15 @@
 import Link from "next/link";
+import { after } from "next/server";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
+import { copyPendingToDrive, driveCounts, driveWarning } from "@/lib/drive-copy";
 import { getDriveStatus, listProjects } from "@/lib/projects";
 import { Card, PrimaryLink } from "../_components/ui";
+import { DriveBadge } from "./_components/drive-badge";
 
 export const metadata = { title: "대표 홈" };
 
-// 대표 홈: 위 드라이브 상태, 가운데 프로젝트 목록, 오른쪽 위 [새 프로젝트]
+// 대표 홈: 위 드라이브 상태·경고, 가운데 프로젝트 목록, 오른쪽 위 [새 프로젝트]
 export default function AdminHomePage() {
   return (
     <div className="flex flex-col gap-6">
@@ -26,31 +29,40 @@ export default function AdminHomePage() {
   );
 }
 
-// 드라이브 연결 상태 (용량 경고는 작업 7)
+const warnBox = "rounded-xl border border-warn/30 bg-warn-soft px-4 py-3 text-sm text-warn";
+
+// 드라이브 연결 상태와 경고 (연결 끊김·용량 부족·저장 실패 n건, PLAN 작업 7)
 async function DriveStatus() {
   await requireAdmin();
   const drive = await getDriveStatus();
   if (!drive.connected) {
-    return (
-      <div className="rounded-xl border border-warn/30 bg-warn-soft px-4 py-3 text-sm text-warn">
-        구글 드라이브가 연결되어 있지 않습니다. 로그아웃 후 다시 로그인해 드라이브 사용을 허락해 주세요.
-      </div>
-    );
+    return <div className={warnBox}>구글 드라이브가 연결되어 있지 않습니다. 로그아웃 후 다시 로그인해 드라이브 사용을 허락해 주세요.</div>;
   }
+  // 아직 드라이브에 못 간 파일이 있으면 화면을 보여 준 뒤 뒤에서 다시 복사한다 (안전망)
+  after(() => copyPendingToDrive().catch(() => undefined));
+
+  const [warning, counts] = await Promise.all([driveWarning(), driveCounts()]);
+  const failed = [...counts.values()].reduce((sum, c) => sum + c.failed, 0);
   return (
-    <div className="rounded-xl border border-brand/20 bg-brand-soft px-4 py-3 text-sm text-brand">
-      구글 드라이브 연결됨 · {drive.email} · &lsquo;숲이야 교육활동 기록&rsquo; 폴더에 저장됩니다.
-      {/* 연결은 끝났고, 남은 용량 표시만 작업 7에서 붙는다 */}
-      <span className="ml-2 inline-block rounded-full bg-surface px-2 py-0.5 align-middle text-xs text-muted">
-        남은 용량 표시는 작업 7에서
-      </span>
+    <div className="flex flex-col gap-2">
+      {warning && <div className={warnBox}>{warning}</div>}
+      {failed > 0 && (
+        <div className={warnBox}>
+          <b>드라이브 저장 실패 {failed}건</b> · 앱 창고에는 안전하게 남아 있습니다. 로그아웃 후 다시 로그인하면 다시 복사를 시도합니다.
+        </div>
+      )}
+      {!warning && (
+        <div className="rounded-xl border border-brand/20 bg-brand-soft px-4 py-3 text-sm text-brand">
+          구글 드라이브 연결됨 · {drive.email} · &lsquo;숲이야 교육활동 기록 / 연도 / 프로젝트명&rsquo; 폴더에 자동 저장됩니다.
+        </div>
+      )}
     </div>
   );
 }
 
 async function ProjectList() {
   await requireAdmin();
-  const projects = await listProjects();
+  const [projects, counts] = await Promise.all([listProjects(), driveCounts()]);
 
   if (projects.length === 0) {
     return (
@@ -75,10 +87,7 @@ async function ProjectList() {
                   수업일 {p.classDate} · 삭제일 {p.deleteDate} (23:59까지)
                 </p>
               </div>
-              {/* 앱·드라이브 개수는 작업 6·7에서 실제 값으로 바뀐다 */}
-              <span className="shrink-0 rounded-full bg-background px-3 py-1 text-sm text-muted">
-                앱 0 / 드라이브 0
-              </span>
+              <DriveBadge counts={counts.get(p.id)} />
             </Link>
           </li>
         ))}

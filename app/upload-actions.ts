@@ -1,6 +1,8 @@
 "use server";
 
+import { after } from "next/server";
 import { projectWithPass } from "@/lib/access";
+import { copyPendingToDrive } from "@/lib/drive-copy";
 import { confirmFile, prepareUpload, type PrepareItem, type Prepared } from "@/lib/uploads";
 
 /*
@@ -29,5 +31,8 @@ export async function confirmUploadAction(
 ): Promise<{ status: "stored" | "duplicate" | "missing" } | { error: string }> {
   const project = await projectWithPass("teacher", token);
   if (!project) return { error: NO_PASS };
-  return { status: await confirmFile(project, String(fileId)) };
+  const status = await confirmFile(project, String(fileId));
+  // 저장되면 응답을 먼저 돌려주고, 뒤에서 드라이브로 복사한다 (PRD must 2 규칙 1: 10분 이내)
+  if (status === "stored") after(() => copyPendingToDrive(project.id).catch(() => undefined));
+  return { status };
 }
