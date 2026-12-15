@@ -2,7 +2,9 @@ import Link from "next/link";
 import { after } from "next/server";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
+import { keptAfterExpiry } from "@/lib/cleanup";
 import { copyPendingToDrive, driveCounts, driveWarning } from "@/lib/drive-copy";
+import { isExpired, todayInKorea } from "@/lib/rules";
 import { getDriveStatus, listProjects } from "@/lib/projects";
 import { Card, PrimaryLink } from "../_components/ui";
 import { DriveBadge } from "./_components/drive-badge";
@@ -41,7 +43,7 @@ async function DriveStatus() {
   // 아직 드라이브에 못 간 파일이 있으면 화면을 보여 준 뒤 뒤에서 다시 복사한다 (안전망)
   after(() => copyPendingToDrive().catch(() => undefined));
 
-  const [warning, counts] = await Promise.all([driveWarning(), driveCounts()]);
+  const [warning, counts, kept] = await Promise.all([driveWarning(), driveCounts(), keptAfterExpiry()]);
   const failed = [...counts.values()].reduce((sum, c) => sum + c.failed, 0);
   return (
     <div className="flex flex-col gap-2">
@@ -49,6 +51,11 @@ async function DriveStatus() {
       {failed > 0 && (
         <div className={warnBox}>
           <b>드라이브 저장 실패 {failed}건</b> · 앱 창고에는 안전하게 남아 있습니다. 로그아웃 후 다시 로그인하면 다시 복사를 시도합니다.
+        </div>
+      )}
+      {kept > 0 && (
+        <div className={warnBox}>
+          <b>삭제일이 지났지만 드라이브에 복사되지 않은 파일 {kept}건</b> · 앱 창고에 남겨 두었습니다. 드라이브 연결을 확인하면 매일 0시에 다시 정리합니다.
         </div>
       )}
       {!warning && (
@@ -87,7 +94,7 @@ async function ProjectList() {
                   수업일 {p.classDate} · 삭제일 {p.deleteDate} (23:59까지)
                 </p>
               </div>
-              <DriveBadge counts={counts.get(p.id)} />
+              <DriveBadge counts={counts.get(p.id)} expired={isExpired(p.deleteDate, todayInKorea())} />
             </Link>
           </li>
         ))}

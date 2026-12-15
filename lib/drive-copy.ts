@@ -168,13 +168,14 @@ export async function resetFailedCopies(): Promise<void> {
 export type DriveCounts = { app: number; drive: number; failed: number };
 
 // 프로젝트별 "앱 n / 드라이브 n"과 실패 건수 (PRD must 2 규칙 4·5)
+// 앱 = 지금 창고에 있는 파일, 드라이브 = 드라이브에 저장된 파일 (창고 정리 후에도 계속 센다)
 export async function driveCounts(): Promise<Map<string, DriveCounts>> {
   const rows = await db()<{ project_id: string; app: number; drive: number; failed: number }[]>`
     select project_id,
-      count(*)::int as app,
+      count(*) filter (where status = 'stored')::int as app,
       count(drive_file_id)::int as drive,
-      count(*) filter (where drive_file_id is null and drive_attempts >= ${MAX_DRIVE_ATTEMPTS})::int as failed
-    from files where status = 'stored' group by project_id`;
+      count(*) filter (where status = 'stored' and drive_file_id is null and drive_attempts >= ${MAX_DRIVE_ATTEMPTS})::int as failed
+    from files where status in ('stored', 'expired') group by project_id`;
   return new Map(rows.map((r) => [r.project_id, { app: r.app, drive: r.drive, failed: r.failed }]));
 }
 

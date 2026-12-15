@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
 import { getProject } from "@/lib/projects";
-import { uploadSummary } from "@/lib/rules";
+import { isExpired, todayInKorea, uploadSummary } from "@/lib/rules";
 import { listAdminFiles, listUploadLogs } from "@/lib/uploads";
 import { driveCounts } from "@/lib/drive-copy";
 import { DriveBadge } from "../../_components/drive-badge";
@@ -42,7 +42,7 @@ async function Detail({ id }: { id: string }) {
           <h1 className="mt-1 break-all text-2xl font-bold">{p.name}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <DriveBadge counts={counts.get(p.id)} />
+          <DriveBadge counts={counts.get(p.id)} expired={isExpired(p.deleteDate, todayInKorea())} />
           <SecondaryLink href="/admin">목록으로</SecondaryLink>
           {p.locked ? (
             <span className="inline-flex h-11 items-center rounded-lg bg-background px-4 text-sm text-muted">
