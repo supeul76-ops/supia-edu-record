@@ -139,3 +139,36 @@ export function buildGuideText(
   const action = kind === "teacher" ? "사진 올리기" : "사진 내려받기";
   return `${title} ${action}: ${url} / 입장 코드 ${code}`;
 }
+
+// ── 입장 코드 잠금 (PRD 5번 must 1 규칙 4: 5회 연속 틀리면 10분 동안 막는다) ──
+export const CODE_MAX_FAILS = 5;
+export const CODE_LOCK_MINUTES = 10;
+
+// 링크 하나의 틀린 기록. 시각은 밀리초 숫자
+export type AttemptState = { failCount: number; lockedUntil: number | null };
+
+// 지금 막혀 있는지
+export function isLocked(state: AttemptState, now: number): boolean {
+  return state.lockedUntil !== null && now < state.lockedUntil;
+}
+
+// 막힌 시간이 몇 분 남았는지 (올림)
+export function lockMinutesLeft(state: AttemptState, now: number): number {
+  if (!isLocked(state, now)) return 0;
+  return Math.ceil((state.lockedUntil! - now) / 60000);
+}
+
+// 틀렸을 때 다음 기록. 잠금이 풀린 뒤에는 처음부터 다시 센다.
+export function afterWrongCode(state: AttemptState, now: number): AttemptState {
+  const lockOver = state.lockedUntil !== null && now >= state.lockedUntil;
+  const failCount = (lockOver ? 0 : state.failCount) + 1;
+  if (failCount >= CODE_MAX_FAILS) {
+    return { failCount, lockedUntil: now + CODE_LOCK_MINUTES * 60000 };
+  }
+  return { failCount, lockedUntil: null };
+}
+
+// 삭제일(이날 23:59까지 이용)이 지났는지. 날짜는 'YYYY-MM-DD'
+export function isExpired(deleteDate: string, todayKorea: string): boolean {
+  return todayKorea > deleteDate;
+}

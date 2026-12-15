@@ -1,12 +1,17 @@
-import { DownloadList, LinkShell } from "../../../_components/link-pages";
+import { Suspense } from "react";
+import { DownloadList, LinkGate, LinkLoading } from "../../../_components/link-pages";
 import { Card, DisabledButton, Pending } from "../../../_components/ui";
 
 export const metadata = { title: "자료 올리기" };
 
-// 강사 업로드 화면 (화면 틀). 실제 올리기는 작업 6에서 연결한다.
-export default function TeacherUploadPage() {
+// 강사 업로드 화면. 입장 코드를 맞힌 사람만 들어온다. 실제 올리기는 작업 6에서 연결한다 (지금은 화면 틀).
+export default function TeacherUploadPage({ params }: PageProps<"/u/[token]/upload">) {
   return (
-    <LinkShell who="강사용">
+    <Suspense fallback={<LinkLoading />}>
+      {params.then(({ token }) => (
+        <LinkGate kind="teacher" token={token} preview>
+          {() => (
+    <>
       <Card className="flex flex-col gap-4">
         <div>
           <h1 className="text-xl font-bold">수업 사진·동영상 올리기</h1>
@@ -57,6 +62,10 @@ export default function TeacherUploadPage() {
       </Card>
 
       <DownloadList step={6} />
-    </LinkShell>
+    </>
+          )}
+        </LinkGate>
+      ))}
+    </Suspense>
   );
 }

@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { AppHeader, Card, SecondaryLink } from "./_components/ui";
+import { AppHeader, Card } from "./_components/ui";
 import { LoginNotice } from "./_components/login-notice";
 
 // 로그인 화면 (대표). 구글 계정으로 로그인하면 드라이브 연결도 함께 된다.
@@ -34,18 +34,6 @@ export default function LoginPage() {
           <p className="text-center text-sm text-muted">
             등록된 대표 이메일만 들어올 수 있습니다. 처음 로그인할 때 구글 드라이브 사용 허락을 묻습니다.
           </p>
-        </Card>
-
-        {/* 강사·학교 화면은 아직 화면 틀이라 확인용 바로가기를 남겨 둔다 (작업 5·6·8·10에서 지운다) */}
-        <Card>
-          <h2 className="font-semibold">아직 화면 틀인 곳 둘러보기 (확인용)</h2>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <SecondaryLink href="/u/sample">강사 입장</SecondaryLink>
-            <SecondaryLink href="/u/sample/upload">강사 업로드</SecondaryLink>
-            <SecondaryLink href="/d/sample">학교 입장</SecondaryLink>
-            <SecondaryLink href="/d/sample/files">학교 내려받기</SecondaryLink>
-            <SecondaryLink href="/expired">만료 안내</SecondaryLink>
-          </div>
         </Card>
       </main>
     </>

@@ -11,6 +11,11 @@ import {
   todayInKorea,
   validateProjectInput,
   refreshCodesForDate,
+  afterWrongCode,
+  isLocked,
+  lockMinutesLeft,
+  isExpired,
+  type AttemptState,
 } from "../lib/rules.ts";
 
 test("프로젝트 이름: 반 또는 회차가 있으면 넣고, 없으면 뺀다", () => {
@@ -85,4 +90,25 @@ test("수업일 수정: 새 수업일과 같아진 코드만 새로 만든다", 
   const result = refreshCodesForDate("2026-12-20", { teacherCode: "1220", schoolCode: "4827" }, pick);
   assert.equal(result.teacherCode, "3071");
   assert.equal(result.schoolCode, "4827"); // 문제없는 코드는 그대로
+});
+
+test("입장 코드 잠금: 5번 연속 틀리면 10분 막히고, 10분 뒤 다시 센다", () => {
+  const t0 = Date.UTC(2026, 11, 15, 5, 0, 0);
+  let s: AttemptState = { failCount: 0, lockedUntil: null };
+  for (let i = 1; i <= 4; i++) {
+    s = afterWrongCode(s, t0);
+    assert.equal(isLocked(s, t0), false, `${i}번째까지는 안 막힌다`);
+  }
+  s = afterWrongCode(s, t0);
+  assert.equal(isLocked(s, t0), true, "5번째에 막힌다");
+  assert.equal(lockMinutesLeft(s, t0), 10);
+  assert.equal(isLocked(s, t0 + 9 * 60000 + 59000), true, "9분 59초 뒤에도 막혀 있다");
+  assert.equal(isLocked(s, t0 + 10 * 60000), false, "10분 뒤 풀린다");
+  s = afterWrongCode(s, t0 + 11 * 60000);
+  assert.deepEqual(s, { failCount: 1, lockedUntil: null }, "풀린 뒤 틀리면 1번째부터 다시 센다");
+});
+
+test("만료: 삭제일 당일까지는 열리고, 다음 날부터 닫힌다", () => {
+  assert.equal(isExpired("2026-12-22", "2026-12-22"), false);
+  assert.equal(isExpired("2026-12-22", "2026-12-23"), true);
 });

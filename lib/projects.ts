@@ -144,6 +144,16 @@ export async function reissueCode(id: string, kind: "teacher" | "school"): Promi
   const code = generateCode(current.classDate, randomInt, [other, old]);
   if (kind === "teacher") await db()`update projects set teacher_code = ${code} where id = ${id}`;
   else await db()`update projects set school_code = ${code} where id = ${id}`;
+  // 새 코드를 받았으니 그 링크의 틀린 기록과 잠금도 지운다
+  await db()`delete from code_attempts where project_id = ${id} and kind = ${kind}`;
+}
+
+// 강사용/학교용 링크 주소로 프로젝트 찾기. 없으면 null
+export async function getProjectByToken(kind: "teacher" | "school", token: string): Promise<Project | null> {
+  if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) return null;
+  const column = kind === "teacher" ? "teacher_token" : "school_token";
+  const rows = await db().unsafe<Row[]>(`select ${COLUMNS} from projects where ${column} = $1`, [token]);
+  return rows[0] ? toProject(rows[0]) : null;
 }
 
 // 대표 홈 위쪽에 보여 줄 드라이브 연결 상태
