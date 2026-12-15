@@ -1,36 +1,58 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 숲이야 교육활동 기록 (supia-edu-record)
 
-## Getting Started
+- 버전: v1.0 (2026-12-15, 첫 공개 배포)
+- 만든 곳: 주식회사 숲이야 (supia)
 
-First, run the development server:
+숲이야 강사들이 수업이 끝난 뒤 **링크 하나로 수업 사진·동영상을 올리면**, 대표의 구글 드라이브에 **연도별·프로젝트별로 자동 저장**되고, 학교 담당자는 **삭제일까지 내려받을 수 있는** 웹앱입니다.
+
+메신저로 사진을 주고받을 때 생기는 화질 저하, 흩어진 자료, 학교 전달 누락을 줄이기 위해 만들었습니다.
+
+## 누가 무엇을 하나
+
+| 사용자 | 하는 일 |
+|---|---|
+| 대표 | 구글 계정으로 로그인 → 프로젝트(수업 일정) 만들기 → 강사용·학교용 링크와 입장 코드를 받아 전달 → "앱 n / 드라이브 n"으로 자료가 다 모였는지 확인 |
+| 강사 | 강사용 링크 + 입장 코드 4자리로 들어와 사진·동영상 올리기, 올라온 자료 내려받기 |
+| 학교 담당자 | 학교용 링크 + 입장 코드 4자리로 들어와 삭제일 23:59까지 내려받기 (올리기 불가) |
+
+## 주요 기능
+
+- **프로젝트 만들기:** 일자·학교명·학년·반/회차·프로그램명으로 `20261215_학교_학년_반_프로그램` 이름을 만들고, 짐작하기 어려운 링크 2개와 서로 다른 입장 코드 2개, 복사용 안내 문구를 발급합니다.
+- **입장 코드와 잠금:** 숫자 4자리 코드를 5번 연속 틀리면 10분 동안 막힙니다. 쉬운 코드(0000, 1234, 수업 날짜)는 만들지 않습니다.
+- **업로드:** 한 번에 최대 30개, 사진 30MB·동영상 300MB까지, jpg·jpeg·png·heic·mp4·mov만 받습니다. 아이폰 HEIC 사진은 휴대폰에서 JPG로 바꾸고, 똑같은 파일은 건너뜁니다. 파일명은 한국 시간 `YYYYMMDD_HHMMSS_순번.확장자`로 통일합니다. 실패하면 자동으로 다시 시도하고, [실패한 것만 다시 올리기]를 제공합니다.
+- **구글 드라이브 자동 저장:** `숲이야 교육활동 기록/연도/프로젝트명` 폴더로 자동 복사합니다. 드라이브 파일은 앱이 지우거나 덮어쓰지 않습니다. 연결 끊김·용량 부족·저장 실패를 대표 화면에 경고합니다.
+- **학교 내려받기:** 파일 목록과 [내려받기], "○월 ○일 23:59까지" 안내. 내려받기는 5분짜리 임시 주소로만 열립니다.
+- **잘못 올라온 파일 삭제:** 대표가 앱에서만 지우고, 드라이브에서 직접 지울 파일 이름을 안내합니다.
+- **매일 자동 정리:** 매일 0시(한국 시간)에 삭제일이 지난 프로젝트의 앱 창고를 비웁니다. 드라이브 저장이 확인된 파일만 지우고, 만료된 링크에는 "보관 기간이 끝났습니다"를 보여 줍니다.
+- **개인정보 최소화:** 업로드 기록에는 일시와 개수만 남기고, 올린 사람의 이름·기기 정보는 저장하지 않습니다.
+
+## 기술 구성
+
+| 구분 | 사용 기술 |
+|---|---|
+| 화면·서버 | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
+| 배포·매일 정리 | Vercel, Vercel Cron |
+| 사진·동영상 임시 보관 | Vercel Blob (비공개 창고) |
+| 기록 장부 | Supabase Postgres (모든 표 RLS 켬, 서버만 접근) |
+| 로그인·드라이브 | Google OAuth, Google Drive API (`drive.file` 최소 권한) |
+| 기타 | jose(로그인 상태 서명), heic2any(HEIC→JPG), Node.js 기본 테스트 |
+
+## 문서
+
+- [PRD.md](PRD.md) — 서비스 기획서 (기준 문서)
+- [PLAN.md](PLAN.md) — 구현 계획과 성공 기준
+- `supabase/migrations/` — 장부 표 구조
+
+## 직접 실행하기
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev     # http://localhost:3000
+npm test        # 핵심 규칙 테스트
+npm run lint
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+실행에 필요한 설정 항목 이름 (값은 `.env`에 넣고, 저장소에는 절대 올리지 않습니다):
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_DB_PASSWORD`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ADMIN_EMAIL`, `SESSION_SECRET`, `BLOB_READ_WRITE_TOKEN`, `CRON_SECRET`
