@@ -172,3 +172,63 @@ export function afterWrongCode(state: AttemptState, now: number): AttemptState {
 export function isExpired(deleteDate: string, todayKorea: string): boolean {
   return todayKorea > deleteDate;
 }
+
+// ── 업로드 규칙 (PRD 5번 must 1 규칙 6·7·8) ──
+export const MAX_FILES_PER_UPLOAD = 30;
+const MB = 1024 * 1024;
+export const MAX_PHOTO_BYTES = 30 * MB;
+export const MAX_VIDEO_BYTES = 300 * MB;
+
+export type Media = "photo" | "video";
+
+// 허용 형식 6가지. heic는 휴대폰에서 jpg로 바꾼 뒤 올린다.
+const ALLOWED: Record<string, Media> = { jpg: "photo", jpeg: "photo", png: "photo", heic: "photo", mp4: "video", mov: "video" };
+
+// 창고에 저장할 때의 확장자와 형식 (jpeg·heic → jpg로 통일)
+export const STORED_TYPES: Record<string, { media: Media; contentType: string }> = {
+  jpg: { media: "photo", contentType: "image/jpeg" },
+  png: { media: "photo", contentType: "image/png" },
+  mp4: { media: "video", contentType: "video/mp4" },
+  mov: { media: "video", contentType: "video/quicktime" },
+};
+
+export function extensionOf(fileName: string): string {
+  const dot = fileName.lastIndexOf(".");
+  return dot < 0 ? "" : fileName.slice(dot + 1).toLowerCase();
+}
+
+export function storedExtension(ext: string): string {
+  return ext === "jpeg" || ext === "heic" ? "jpg" : ext;
+}
+
+export const sizeLimit = (media: Media) => (media === "photo" ? MAX_PHOTO_BYTES : MAX_VIDEO_BYTES);
+
+// 파일 하나 검사. 안 되면 이유를 쉬운 말로 돌려준다.
+export function checkFile(fileName: string, sizeBytes: number): { ok: true; media: Media; ext: string } | { ok: false; reason: string } {
+  const ext = extensionOf(fileName);
+  const media = ALLOWED[ext];
+  if (!media) return { ok: false, reason: "올릴 수 없는 형식입니다 (jpg·jpeg·png·heic·mp4·mov만 가능)" };
+  if (sizeBytes <= 0) return { ok: false, reason: "빈 파일입니다" };
+  if (sizeBytes > sizeLimit(media)) {
+    return { ok: false, reason: media === "photo" ? "사진은 1장당 30MB까지입니다" : "동영상은 1개당 300MB까지입니다 (고화질은 1분 안팎)" };
+  }
+  return { ok: true, media, ext };
+}
+
+// 파일명: 한국 시간 YYYYMMDD_HHMMSS_순번2자리.확장자 (예: 20261215_143205_01.jpg)
+export function fileStamp(now: Date): string {
+  const k = new Date(now.getTime() + 9 * 60 * 60 * 1000).toISOString(); // 2026-12-15T14:32:05.000Z 모양
+  return `${k.slice(0, 10).replaceAll("-", "")}_${k.slice(11, 19).replaceAll(":", "")}`;
+}
+
+export function buildFileName(stamp: string, seq: number, ext: string): string {
+  return `${stamp}_${String(seq).padStart(2, "0")}.${ext}`;
+}
+
+// 업로드 기록 문구: '사진 12장 · 동영상 1개' (없는 쪽은 뺀다)
+export function uploadSummary(photos: number, videos: number): string {
+  const parts = [];
+  if (photos > 0) parts.push(`사진 ${photos}장`);
+  if (videos > 0) parts.push(`동영상 ${videos}개`);
+  return parts.join(" · ");
+}

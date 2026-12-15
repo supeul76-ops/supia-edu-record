@@ -16,6 +16,11 @@ import {
   lockMinutesLeft,
   isExpired,
   type AttemptState,
+  checkFile,
+  fileStamp,
+  buildFileName,
+  storedExtension,
+  uploadSummary,
 } from "../lib/rules.ts";
 
 test("프로젝트 이름: 반 또는 회차가 있으면 넣고, 없으면 뺀다", () => {
@@ -111,4 +116,31 @@ test("입장 코드 잠금: 5번 연속 틀리면 10분 막히고, 10분 뒤 다
 test("만료: 삭제일 당일까지는 열리고, 다음 날부터 닫힌다", () => {
   assert.equal(isExpired("2026-12-22", "2026-12-22"), false);
   assert.equal(isExpired("2026-12-22", "2026-12-23"), true);
+});
+
+test("파일 검사: 형식 6가지만, 사진 30MB·동영상 300MB까지", () => {
+  const MB = 1024 * 1024;
+  assert.equal(checkFile("a.JPG", 5 * MB).ok, true);
+  assert.equal(checkFile("a.heic", 5 * MB).ok, true);
+  assert.equal(checkFile("a.mov", 299 * MB).ok, true);
+  assert.equal(checkFile("a.gif", 1 * MB).ok, false);
+  assert.equal(checkFile("문서.pdf", 1 * MB).ok, false);
+  assert.equal(checkFile("a.jpg", 30 * MB).ok, true);
+  assert.equal(checkFile("a.jpg", 30 * MB + 1).ok, false);
+  assert.equal(checkFile("a.mp4", 300 * MB + 1).ok, false);
+});
+
+test("파일명: 한국 시간 YYYYMMDD_HHMMSS_순번2자리, jpeg·heic는 jpg로", () => {
+  const stamp = fileStamp(new Date("2026-12-15T05:32:05Z")); // 한국 14:32:05
+  assert.equal(stamp, "20261215_143205");
+  assert.equal(buildFileName(stamp, 1, storedExtension("jpeg")), "20261215_143205_01.jpg");
+  assert.equal(buildFileName(stamp, 12, storedExtension("heic")), "20261215_143205_12.jpg");
+  assert.equal(buildFileName(stamp, 3, storedExtension("mov")), "20261215_143205_03.mov");
+  assert.equal(fileStamp(new Date("2026-12-31T15:00:00Z")), "20270101_000000", "한국 자정이 지나면 다음 날");
+});
+
+test("업로드 기록 문구", () => {
+  assert.equal(uploadSummary(12, 1), "사진 12장 · 동영상 1개");
+  assert.equal(uploadSummary(4, 0), "사진 4장");
+  assert.equal(uploadSummary(0, 2), "동영상 2개");
 });

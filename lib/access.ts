@@ -2,8 +2,16 @@ import "server-only";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { db } from "./db";
-import type { Project } from "./projects";
-import { afterWrongCode, isLocked, lockMinutesLeft, CODE_MAX_FAILS, type AttemptState } from "./rules";
+import { getProjectByToken, type Project } from "./projects";
+import {
+  afterWrongCode,
+  isExpired,
+  isLocked,
+  lockMinutesLeft,
+  todayInKorea,
+  CODE_MAX_FAILS,
+  type AttemptState,
+} from "./rules";
 
 /*
  * 강사·학교 링크의 입장 코드 확인과 잠금 (PLAN 작업 5, PRD 5번 must 1 규칙 3·4).
@@ -74,6 +82,13 @@ export async function grantPass(project: Project, kind: LinkKind, token: string)
     path: linkPath(kind, token),
     maxAge: PASS_HOURS * 60 * 60,
   });
+}
+
+// 링크 주소 + 만료 안 됨 + 입장 표까지 모두 맞을 때만 프로젝트를 돌려준다 (서버 처리 입구에서 매번 확인)
+export async function projectWithPass(kind: LinkKind, token: string): Promise<Project | null> {
+  const project = await getProjectByToken(kind, token);
+  if (!project || isExpired(project.deleteDate, todayInKorea())) return null;
+  return (await hasPass(project, kind)) ? project : null;
 }
 
 // 입장 표가 있고, 지금 코드와 맞는지

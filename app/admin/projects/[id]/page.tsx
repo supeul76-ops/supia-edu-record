@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
 import { getProject } from "@/lib/projects";
+import { uploadSummary } from "@/lib/rules";
+import { listUploadLogs } from "@/lib/uploads";
 import { Card, Pending, SecondaryLink } from "../../../_components/ui";
 import { LinkBox } from "../../_components/link-box";
 import { reissueCodeAction } from "../../actions";
@@ -24,6 +26,7 @@ async function Detail({ id }: { id: string }) {
   await requireAdmin();
   const p = await getProject(id);
   if (!p) notFound();
+  const logs = await listUploadLogs(p.id);
   const parts = { school: p.school, grade: p.grade, section: p.section, program: p.program };
 
   return (
@@ -73,9 +76,19 @@ async function Detail({ id }: { id: string }) {
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <h2 className="mb-3 font-semibold">
-            업로드 기록 <Pending step={6} />
+            업로드 기록
           </h2>
-          <p className="text-sm text-muted">아직 올라온 자료가 없습니다.</p>
+          {logs.length === 0 ? (
+            <p className="text-sm text-muted">아직 올라온 자료가 없습니다.</p>
+          ) : (
+            <ul className="flex flex-col gap-2 text-sm">
+              {logs.map((log, i) => (
+                <li key={i} className="rounded bg-background px-3 py-2">
+                  {log.at} · {uploadSummary(log.photos, log.videos)}
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
         <Card>
           <h2 className="mb-3 font-semibold">
