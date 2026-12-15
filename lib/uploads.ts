@@ -1,5 +1,5 @@
 import "server-only";
-import { head, issueSignedToken, presignUrl } from "@vercel/blob";
+import { del, head, issueSignedToken, presignUrl } from "@vercel/blob";
 import { db } from "./db";
 import type { Project } from "./projects";
 import {
@@ -149,4 +149,39 @@ export async function downloadUrl(projectId: string, fileId: string): Promise<st
   const signed = await issueSignedToken({ pathname: file.pathname, operations: ["get"], validUntil });
   const { presignedUrl } = await presignUrl(signed, { operation: "get", pathname: file.pathname, access: "private", validUntil });
   return `${presignedUrl}${presignedUrl.includes("?") ? "&" : "?"}download=1`;
+}
+
+// ── 대표의 잘못 올라온 파일 삭제 (PLAN 작업 9, PRD 보완 B2) ──
+
+export type AdminFile = StoredFile & { inDrive: boolean };
+
+// 대표 화면용 파일 목록: 드라이브에 복사됐는지도 함께
+export async function listAdminFiles(projectId: string): Promise<AdminFile[]> {
+  const rows = await db()<{ id: string; file_name: string; media: Media; size_bytes: string; in_drive: boolean }[]>`
+    select id, file_name, media, size_bytes, drive_file_id is not null as in_drive from files
+    where project_id = ${projectId} and status = 'stored' order by file_name`;
+  return rows.map((r) => ({
+    id: r.id,
+    fileName: r.file_name,
+    media: r.media,
+    sizeBytes: Number(r.size_bytes),
+    inDrive: r.in_drive,
+  }));
+}
+
+// 앱 창고에서만 지운다. 드라이브 파일은 앱이 지우지 않는다 (PRD must 2 규칙 7).
+// 장부를 먼저 '지움'으로 바꿔 강사·학교 화면에서 바로 사라지게 한 뒤 창고 파일을 지운다.
+// 돌려주는 값: 지운 파일 이름과 드라이브 복사 여부 (드라이브에서 직접 지울 때 안내용). 없으면 null
+export async function deleteFileFromApp(
+  projectId: string,
+  fileId: string,
+): Promise<{ fileName: string; inDrive: boolean } | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(fileId)) return null;
+  const [file] = await db()<{ file_name: string; pathname: string; in_drive: boolean }[]>`
+    update files set status = 'deleted'
+    where id = ${fileId} and project_id = ${projectId} and status = 'stored'
+    returning file_name, pathname, drive_file_id is not null as in_drive`;
+  if (!file) return null;
+  await del(file.pathname);
+  return { fileName: file.file_name, inDrive: file.in_drive };
 }

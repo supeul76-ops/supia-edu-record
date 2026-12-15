@@ -4,12 +4,13 @@ import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
 import { getProject } from "@/lib/projects";
 import { uploadSummary } from "@/lib/rules";
-import { listUploadLogs } from "@/lib/uploads";
+import { listAdminFiles, listUploadLogs } from "@/lib/uploads";
 import { driveCounts } from "@/lib/drive-copy";
 import { DriveBadge } from "../../_components/drive-badge";
-import { Card, Pending, SecondaryLink } from "../../../_components/ui";
+import { Card, SecondaryLink } from "../../../_components/ui";
+import { AdminFileList } from "../../_components/admin-file-list";
 import { LinkBox } from "../../_components/link-box";
-import { reissueCodeAction } from "../../actions";
+import { deleteFileAction, reissueCodeAction } from "../../actions";
 
 export const metadata = { title: "프로젝트 상세" };
 
@@ -28,7 +29,7 @@ async function Detail({ id }: { id: string }) {
   await requireAdmin();
   const p = await getProject(id);
   if (!p) notFound();
-  const [logs, counts] = await Promise.all([listUploadLogs(p.id), driveCounts()]);
+  const [logs, counts, files] = await Promise.all([listUploadLogs(p.id), driveCounts(), listAdminFiles(p.id)]);
   const parts = { school: p.school, grade: p.grade, section: p.section, program: p.program };
 
   return (
@@ -94,10 +95,16 @@ async function Detail({ id }: { id: string }) {
           )}
         </Card>
         <Card>
-          <h2 className="mb-3 font-semibold">
-            파일 목록 <Pending step={9} />
+          <h2 className="mb-1 font-semibold">
+            파일 목록 {files.length > 0 && <span className="text-muted">({files.length}개)</span>}
           </h2>
-          <p className="text-sm text-muted">아직 올라온 자료가 없습니다.</p>
+          <p className="mb-3 text-xs text-muted">
+            잘못 올라온 파일은 [삭제]로 앱에서만 지웁니다. 드라이브 파일은 지워지지 않으니, 안내되는 이름으로 드라이브에서 직접 지워 주세요.
+          </p>
+          <AdminFileList
+            files={files}
+            action={deleteFileAction.bind(null, p.id, `숲이야 교육활동 기록/${p.classDate.slice(0, 4)}/${p.name}`)}
+          />
         </Card>
       </div>
     </div>
