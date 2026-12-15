@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { confirmUploadAction, prepareUploadAction } from "../../../upload-actions";
 import {
-  MAX_FILES_PER_UPLOAD,
+  checkFileCount,
   MAX_PHOTO_BYTES,
   checkFile,
   storedExtension,
@@ -138,8 +138,9 @@ export function UploadPanel({ token }: { token: string }) {
     if (!fileList || fileList.length === 0 || busy) return;
     const files = [...fileList];
     if (inputRef.current) inputRef.current.value = "";
-    if (files.length > MAX_FILES_PER_UPLOAD) {
-      setNotice(`한 번에 최대 ${MAX_FILES_PER_UPLOAD}개까지 올릴 수 있습니다. ${files.length}개를 고르셨어요. 나눠서 올려 주세요.`);
+    const tooMany = checkFileCount(files.length);
+    if (tooMany) {
+      setNotice(tooMany);
       return;
     }
     setNotice(null);

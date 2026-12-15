@@ -3,7 +3,7 @@ import { del, head, issueSignedToken, presignUrl } from "@vercel/blob";
 import { db } from "./db";
 import type { Project } from "./projects";
 import {
-  MAX_FILES_PER_UPLOAD,
+  checkFileCount,
   STORED_TYPES,
   buildFileName,
   fileStamp,
@@ -32,7 +32,8 @@ const DOWNLOAD_MINUTES = 5;
 // ① 준비: 개수·형식·크기를 서버에서도 다시 검사하고, 똑같은 파일은 건너뛰고, 파일 이름을 정한다
 export async function prepareUpload(project: Project, items: PrepareItem[]): Promise<Prepared[] | { error: string }> {
   if (items.length === 0) return { error: "올릴 파일이 없습니다." };
-  if (items.length > MAX_FILES_PER_UPLOAD) return { error: `한 번에 최대 ${MAX_FILES_PER_UPLOAD}개까지 올릴 수 있습니다.` };
+  const tooMany = checkFileCount(items.length);
+  if (tooMany) return { error: tooMany };
 
   const sql = db();
   const stored = await sql<{ fingerprint: string }[]>`

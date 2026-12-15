@@ -175,6 +175,12 @@ export function isExpired(deleteDate: string, todayKorea: string): boolean {
 
 // ── 업로드 규칙 (PRD 5번 must 1 규칙 6·7·8) ──
 export const MAX_FILES_PER_UPLOAD = 30;
+
+// 한 번에 고른 개수 검사: 넘으면 한국어 안내, 괜찮으면 null (휴대폰 화면과 서버가 함께 씀)
+export function checkFileCount(count: number): string | null {
+  if (count <= MAX_FILES_PER_UPLOAD) return null;
+  return `한 번에 최대 ${MAX_FILES_PER_UPLOAD}개까지 올릴 수 있습니다. ${count}개를 고르셨어요. 나눠서 올려 주세요.`;
+}
 const MB = 1024 * 1024;
 export const MAX_PHOTO_BYTES = 30 * MB;
 export const MAX_VIDEO_BYTES = 300 * MB;

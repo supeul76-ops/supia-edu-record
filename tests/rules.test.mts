@@ -17,6 +17,7 @@ import {
   isExpired,
   type AttemptState,
   checkFile,
+  checkFileCount,
   fileStamp,
   buildFileName,
   storedExtension,
@@ -143,4 +144,19 @@ test("업로드 기록 문구", () => {
   assert.equal(uploadSummary(12, 1), "사진 12장 · 동영상 1개");
   assert.equal(uploadSummary(4, 0), "사진 4장");
   assert.equal(uploadSummary(0, 2), "동영상 2개");
+});
+
+test("개수 검사: 한 번에 30개까지, 넘으면 고른 개수와 함께 안내", () => {
+  assert.equal(checkFileCount(1), null);
+  assert.equal(checkFileCount(30), null);
+  assert.match(checkFileCount(31) ?? "", /최대 30개.*31개를 고르셨어요/);
+});
+
+test("매일 정리 시각: vercel.json 일정이 한국 시간 0시다", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const config = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
+  const cron = config.crons.find((c: { path: string }) => c.path === "/api/cron/cleanup");
+  const [minute, hourUtc] = cron.schedule.split(" ").map(Number);
+  assert.equal(minute, 0);
+  assert.equal((hourUtc + 9) % 24, 0); // Vercel 일정은 세계 표준시(UTC) 기준 → +9시간이 한국 시간
 });
